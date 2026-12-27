@@ -1,0 +1,33 @@
+{
+  "manifest_version": "0.3",
+  "name": "shtrih-desktop",
+  "display_name": "Штрих",
+  "version": "1.0.0",
+  "description": "Стикман на рабочем столе Windows. Движения, окна и файловые операции с подтверждением.",
+  "long_description": "Попросите Штриха пробежаться, забраться на окно или создать текстовый файл. Работает локально через stdio. Изменения файлов и окон требуют разрешения в приложении. Управление мышью и удаление по умолчанию отключены.",
+  "author": {
+    "name": "Shtrih Desktop"
+  },
+  "icon": "icon.png",
+  "server": {
+    "type": "binary",
+    "entry_point": "server/Shtrih.exe",
+    "mcp_config": {
+      "command": "${__dirname}/server/Shtrih.exe",
+      "args": [
+        "--mcp"
+      ]
+    }
+  },
+  "tools": [
+    {
+      "name": "perform",
+      "description": "Выполнить последовательность действий Штриха на текущем рабочем столе."
+    }
+  ],
+  "compatibility": {
+    "platforms": [
+      "win32"
+    ]
+  }
+}
