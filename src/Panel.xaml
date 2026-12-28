@@ -186,6 +186,10 @@
    <ScrollViewer Grid.Row="2" Name="Page2" Visibility="Collapsed" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Padding="0,0,6,0">
     <StackPanel>
       <TextBlock Text="Характер и внешний вид" Style="{StaticResource Title}"/>
+      <DockPanel Margin="0,8,0,10">
+       <ComboBox Name="Language" DockPanel.Dock="Right" Width="140" MinHeight="34"/>
+       <TextBlock Text="Язык / Language" VerticalAlignment="Center" FontWeight="SemiBold"/>
+      </DockPanel>
       <StackPanel Orientation="Horizontal" Name="Colors" Margin="0,6,0,12"/>
       <DockPanel><TextBlock Name="SizeLabel" DockPanel.Dock="Right"/><TextBlock Text="Размер"/></DockPanel>
       <Slider Name="SizeSlide" Minimum="65" Maximum="180" SmallChange="5" Margin="0,3,0,9"/>

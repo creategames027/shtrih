@@ -214,7 +214,7 @@ class Motion {
    Func<double> edge=()=>wall?(goLeft?f.Left+2:f.Right-2):goLeft?w.R.Left:w.R.Right;
    Func<double> top=()=>wall?f.Top+Math.Max(132*s,f.Height*.2):w.R.Top;
    Action check=()=>{
-      if(!wall&&(!w.Read()||!Desk.Climbable(w)))throw new Exception("Край окна сместился. Попробуем ещё раз.");
+      if(!wall&&(!w.Read()||!Desk.Climbable(w)))throw new Exception(L.T("Край окна сместился. Попробуем ещё раз."));
    };
    double staging=U.Clamp(edge()-side*58*s,Left,Right);
    if(Math.Abs(staging-X)>17*s)Across("run",staging-X);

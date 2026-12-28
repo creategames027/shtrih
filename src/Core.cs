@@ -56,11 +56,12 @@ class Settings {
  public bool ConfirmActions=false;
  public int Scale=105,Tempo=100,IdleSeconds=18,Color=0;
  public string Provider="builtin",Root=U.Desktop;
+ public string Language=L.DefaultLanguage();
  public string Codex="",Claude="";
  public Dictionary<string,Profile> Profiles=new Dictionary<string,Profile>();
  public static readonly string[] Ids={"builtin","codex","lm","ollama","openai","anthropic","claude","gemini","router","custom","custom2"};
  public static readonly string[] Names={"Штрих  ·  встроенная","ChatGPT  ·  Codex","LM Studio  ·  локально","Ollama  ·  локально","OpenAI  ·  API","Claude  ·  Anthropic API","Claude Code  ·  CLI","Gemini  ·  API","OpenRouter  ·  API","Свой сервер  1","Свой сервер  2"};
- public static string Label(string id){return Names[Math.Max(0,Array.IndexOf(Ids,id))];}
+ public static string Label(string id){return L.T(Names[Math.Max(0,Array.IndexOf(Ids,id))]);}
  public Profile Get(string id){
     Profile p;if(Profiles.TryGetValue(id,out p))return p;
     p=DefaultProfile(id);Profiles[id]=p;return p;
@@ -83,6 +84,7 @@ class Settings {
        if(s!=null && s.Profiles!=null && Array.IndexOf(Ids,s.Provider)>=0){
         s.Scale=(int)U.Clamp(s.Scale,65,180);s.Tempo=(int)U.Clamp(s.Tempo,55,165);
         s.IdleSeconds=(int)U.Clamp(s.IdleSeconds,5,120);s.Autopilot=false;
+        if(s.Language!="ru"&&s.Language!="en")s.Language=L.DefaultLanguage();
         return s;
        }
     }catch(FileNotFoundException){}catch(DirectoryNotFoundException){}catch(Exception e){U.Log("config",e);}
@@ -106,13 +108,13 @@ class Act {
  public bool FileOp{get{return tool.EndsWith("_file")||tool.EndsWith("_folder")||tool=="list_files"||tool=="point_icon";}}
  public bool WindowOp{get{return tool.EndsWith("_window");}}
  public bool Input{get{return tool=="click"||tool=="move_cursor";}}
- public string Label{get{return Labels.ContainsKey(tool)?Labels[tool]:tool;}}
+ public string Label{get{return Labels.ContainsKey(tool)?L.T(Labels[tool]):tool;}}
  public static Act Read(Obj o){
     var a=new Act(o.Str("tool").Trim().ToLowerInvariant()){
       target=o.Str("target"), text=o.Str("text"),name=o.Str("name"),to=o.Str("to"),dir=o.Str("dir").ToLowerInvariant(),
       amount=(int)U.Clamp(o.Num("amount"),0,8000), seconds=(int)U.Clamp(o.Num("seconds"),0,45),x=o.Num("x",-1),y=o.Num("y",-1)};
-    if(!Labels.ContainsKey(a.tool))throw new Exception("Неизвестный инструмент «"+U.Limit(a.tool,50)+"».");
-    if(a.text.Length>60000 || a.name.Length>180 || a.to.Length>180)throw new Exception("Слишком длинные аргументы команды.");
+    if(!Labels.ContainsKey(a.tool))throw new Exception(L.T("Неизвестный инструмент «")+U.Limit(a.tool,50)+"».");
+    if(a.text.Length>60000 || a.name.Length>180 || a.to.Length>180)throw new Exception(L.T("Слишком длинные аргументы команды."));
     return a;
  }
 }
@@ -167,7 +169,7 @@ class Brain {
  public List<Act> Plan(string prompt){
     var actions=new List<Act>();
     string line=prompt.Trim().Replace('ё','е').Replace('Ё','Е');
-    if(Regex.IsMatch(line,@"(?i)^(не |никогда |don't |do not )"))throw new Exception("Команда с отрицанием. Ничего не меняю.");
+    if(Regex.IsMatch(line,@"(?i)^(не |никогда |don't |do not )"))throw new Exception(L.T("Команда с отрицанием. Ничего не меняю."));
     var reserved=new List<string>();
     string masked=Quotes.Replace(prompt,m=>{reserved.Add(m.Value);return "§"+(reserved.Count-1)+"§";});
     string[] chunks=Regex.Split(masked,@"(?i)(?:[\r\n;]+|,\s*(?!(?:в|на)\s)|\s+(?:(?:а\s+)?(?:затем|потом|теперь|далее|после этого|следом|then)|и(?=\s+(?:пом|бег|иди|пры|ляг|вст|сяд|при|полз|зал|ста|сдел|спры|созд|переим|удал|пове|вер|скажи|поб|про|потан|зас|усн|полеж|подп|осмо|run|walk|jump|sit)))\s+)");
@@ -181,7 +183,7 @@ class Brain {
        body=Regex.Replace(body,@"(?i)\s+(?:с текстом|с содержимым|со словами|с содержанием|with text)\b.*$","");
        var p=Intent.FromText(body);
        string tool=Intent.Keys[Array.IndexOf(p,p.Max())];
-       if(tool=="?" || p.Max()<.32)throw new Exception("Не понял «"+U.Limit(s,55)+"». Попробуй «беги влево, прыгни, помаши» или выбери языковую модель.");
+       if(tool=="?" || p.Max()<.32)throw new Exception(L.T("Не понял «")+U.Limit(s,55)+L.T("». Попробуй «беги влево, прыгни, помаши» или выбери языковую модель."));
        var a=new Act(tool);
        if(Regex.IsMatch(body,@"(?i)лев|left"))a.dir="left";
        if(Regex.IsMatch(body,@"(?i)прав|right"))a.dir="right";
@@ -208,14 +210,14 @@ class Brain {
             var content=Regex.Match(s,@"(?i)(?:с текстом|со словами|с содержимым|с содержанием|with text)\s*[:\-]?\s*(.+)$");
             a.text=content.Success?Unquote(content.Groups[1].Value):quoted.Skip(1).FirstOrDefault()??"";
           }
-          if(new[]{"create_file","rename_file","delete_file","create_folder"}.Contains(tool) && (String.IsNullOrWhiteSpace(a.name)||tool=="rename_file"&&a.to==""))throw new Exception("Укажи имена в кавычках, например «переименуй a.txt в b.txt».");
+          if(new[]{"create_file","rename_file","delete_file","create_folder"}.Contains(tool) && (String.IsNullOrWhiteSpace(a.name)||tool=="rename_file"&&a.to==""))throw new Exception(L.T("Укажи имена в кавычках, например «переименуй a.txt в b.txt»."));
        }
        if(tool=="say")a.text=quoted.FirstOrDefault()??Regex.Replace(s,@"^\S+\s*","");
        var count=Regex.Match(body,@"(?i)(\d+)\s*(раз\w*|прыж\w*|times)");
        int repeat=a.Motion&&int.TryParse(count.Groups[1].Value,out num)?Math.Min(8,Math.Max(1,num)):1;
        for(int i=0;i<repeat;i++)actions.Add(a);
     }
-    if(actions.Count<1||actions.Count>16)throw new Exception("Нужна команда из 1–16 действий.");
+    if(actions.Count<1||actions.Count>16)throw new Exception(L.T("Нужна команда из 1–16 действий."));
     return actions;
  }
 }

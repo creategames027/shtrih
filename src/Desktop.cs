@@ -55,8 +55,8 @@ static class Win {
  [StructLayout(LayoutKind.Sequential)]struct Input { public int type;public Mouse mi; }
  [DllImport("user32.dll")]static extern uint SendInput(uint count,Input[] inputs,int size);
  public static void LeftClick(){
-   if(new[]{1,2,16,17,18,91,92}.Any(k=>GetAsyncKeyState(k)<0))throw new Exception("Отпустите кнопки и модификаторы.");
-   if(SendInput(2,new[]{new Input{mi=new Mouse{flags=2}},new Input{mi=new Mouse{flags=4}}},Marshal.SizeOf(typeof(Input)))!=2)throw new Exception("Windows отклонила щелчок.");
+   if(new[]{1,2,16,17,18,91,92}.Any(k=>GetAsyncKeyState(k)<0))throw new Exception(L.T("Отпустите кнопки и модификаторы."));
+   if(SendInput(2,new[]{new Input{mi=new Mouse{flags=2}},new Input{mi=new Mouse{flags=4}}},Marshal.SizeOf(typeof(Input)))!=2)throw new Exception(L.T("Windows отклонила щелчок."));
  }
  public static string Caption(IntPtr h){var b=new StringBuilder(240);GetWindowText(h,b,b.Capacity);return b.ToString();}
  public static string Class(IntPtr h){var b=new StringBuilder(160);GetClassName(h,b,b.Capacity);return b.ToString();}
@@ -145,51 +145,51 @@ class SafeFiles {
  public SafeFiles(Settings cfg){Root=cfg.Root;Enabled=cfg.AllowFiles;DeleteEnabled=cfg.AllowDelete;}
  static bool Link(string path){return (File.GetAttributes(path)&FileAttributes.ReparsePoint)!=0;}
  public static string CheckRoot(string root){
-    if(String.IsNullOrWhiteSpace(root)||!Path.IsPathRooted(root)||root.StartsWith(@"\\")||!Directory.Exists(root))throw new Exception("Выберите существующую локальную папку.");
+    if(String.IsNullOrWhiteSpace(root)||!Path.IsPathRooted(root)||root.StartsWith(@"\\")||!Directory.Exists(root))throw new Exception(L.T("Выберите существующую локальную папку."));
     var d=new DirectoryInfo(root);
-    if(d.Parent==null||new DriveInfo(d.Root.Name).DriveType!=DriveType.Fixed)throw new Exception("Выберите папку на локальном диске.");
+    if(d.Parent==null||new DriveInfo(d.Root.Name).DriveType!=DriveType.Fixed)throw new Exception(L.T("Выберите папку на локальном диске."));
     foreach(string folder in new[]{Environment.GetFolderPath(Environment.SpecialFolder.Windows),Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles),Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86),Environment.GetFolderPath(Environment.SpecialFolder.Startup),Environment.GetFolderPath(Environment.SpecialFolder.CommonStartup),U.Home}){
-       if(!String.IsNullOrWhiteSpace(folder)&& (d.FullName+"\\").StartsWith(folder.TrimEnd('\\')+"\\",StringComparison.OrdinalIgnoreCase))throw new Exception("Служебная папка. Выберите папку с документами.");
+       if(!String.IsNullOrWhiteSpace(folder)&& (d.FullName+"\\").StartsWith(folder.TrimEnd('\\')+"\\",StringComparison.OrdinalIgnoreCase))throw new Exception(L.T("Служебная папка. Выберите папку с документами."));
     }
-    for(var a=d;a!=null;a=a.Parent)if(Link(a.FullName))throw new Exception("Переход по ссылке запрещён.");
+    for(var a=d;a!=null;a=a.Parent)if(Link(a.FullName))throw new Exception(L.T("Переход по ссылке запрещён."));
     return d.FullName.TrimEnd('\\');
  }
  public string Inside(string leaf){
     var root=CheckRoot(Root);
     if(String.IsNullOrWhiteSpace(leaf)||leaf.Length>165||leaf.StartsWith(".")||leaf.EndsWith(".")||leaf.Trim()!=leaf||leaf.IndexOfAny(Path.GetInvalidFileNameChars())>=0||Regex.IsMatch(leaf,@"[\p{Cf}\p{Cc}]|^(?i:CON|NUL|PRN|AUX|CLOCK\$|CONIN\$|CONOUT\$|COM[0-9¹²³]|LPT[0-9¹²³])\s*(\.|$)"))
-       throw new Exception("Нужно простое имя без пути, например заметка.txt.");
+       throw new Exception(L.T("Нужно простое имя без пути, например заметка.txt."));
     string path=Path.GetFullPath(Path.Combine(root,leaf));
-    if(!String.Equals(Path.GetDirectoryName(path),root,StringComparison.OrdinalIgnoreCase))throw new Exception("Выход за пределы папки запрещён.");
+    if(!String.Equals(Path.GetDirectoryName(path),root,StringComparison.OrdinalIgnoreCase))throw new Exception(L.T("Выход за пределы папки запрещён."));
     if(File.Exists(path)||Directory.Exists(path)){
        var attr=File.GetAttributes(path);
-       if((attr&(FileAttributes.Hidden|FileAttributes.ReparsePoint|FileAttributes.System))!=0)throw new Exception("Скрытые, системные файлы и ссылки исключены.");
+       if((attr&(FileAttributes.Hidden|FileAttributes.ReparsePoint|FileAttributes.System))!=0)throw new Exception(L.T("Скрытые, системные файлы и ссылки исключены."));
     }
-    if(Unsafe.Contains(Path.GetExtension(leaf).ToLowerInvariant()))throw new Exception("Программы, сценарии и ярлыки исключены.");
+    if(Unsafe.Contains(Path.GetExtension(leaf).ToLowerInvariant()))throw new Exception(L.T("Программы, сценарии и ярлыки исключены."));
     return path;
  }
- public static void Fresh(string p){if(File.Exists(p)||Directory.Exists(p))throw new Exception("Имя уже занято. Перезапись запрещена.");}
+ public static void Fresh(string p){if(File.Exists(p)||Directory.Exists(p))throw new Exception(L.T("Имя уже занято. Перезапись запрещена."));}
  public string Validate(Act a){
-    if(!Enabled)throw new Exception("Доступ к файлам отключён в настройках.");
+    if(!Enabled)throw new Exception(L.T("Доступ к файлам отключён в настройках."));
     string root=CheckRoot(Root);
     if(a.tool=="list_files"||a.tool=="open_folder")return root;
     if(a.tool=="restore_file"){var e=Find(a.name);Fresh(Inside(e.name));return e.name;}
-    if(a.tool=="delete_file"&&!DeleteEnabled)throw new Exception("Удаление выключено. Его можно включить в настройках.");
+    if(a.tool=="delete_file"&&!DeleteEnabled)throw new Exception(L.T("Удаление выключено. Его можно включить в настройках."));
     string from=Inside(a.name);
     switch(a.tool){
       case "create_file":
-        if(!TextTypes.Contains(Path.GetExtension(from).ToLowerInvariant()))throw new Exception("Создаю текстовые файлы, например .txt, .md, .csv или .json.");
-        if(a.text.Length>60000||a.text.Contains("\0"))throw new Exception("Недопустимый размер или формат текста.");
+        if(!TextTypes.Contains(Path.GetExtension(from).ToLowerInvariant()))throw new Exception(L.T("Создаю текстовые файлы, например .txt, .md, .csv или .json."));
+        if(a.text.Length>60000||a.text.Contains("\0"))throw new Exception(L.T("Недопустимый размер или формат текста."));
         Fresh(from);break;
       case "create_folder":Fresh(from);break;
       case "rename_file":case "delete_file":
-        if(!File.Exists(from))throw new Exception("Не найден файл «"+a.name+"».");
+        if(!File.Exists(from))throw new Exception(L.T("Не найден файл «")+a.name+"».");
         if(a.tool=="rename_file"){
-           if(!String.Equals(Path.GetExtension(a.name),Path.GetExtension(a.to),StringComparison.OrdinalIgnoreCase))throw new Exception("При переименовании сохраните расширение.");
+           if(!String.Equals(Path.GetExtension(a.name),Path.GetExtension(a.to),StringComparison.OrdinalIgnoreCase))throw new Exception(L.T("При переименовании сохраните расширение."));
            Fresh(Inside(a.to));
         }
-        if(a.tool=="delete_file"&&!String.Equals(Path.GetPathRoot(from),Path.GetPathRoot(Trash),StringComparison.OrdinalIgnoreCase))throw new Exception("Для обратимого удаления выберите папку на том же диске, что и профиль Windows.");
+        if(a.tool=="delete_file"&&!String.Equals(Path.GetPathRoot(from),Path.GetPathRoot(Trash),StringComparison.OrdinalIgnoreCase))throw new Exception(L.T("Для обратимого удаления выберите папку на том же диске, что и профиль Windows."));
         break;
-      default:throw new Exception("Неизвестная операция.");
+      default:throw new Exception(L.T("Неизвестная операция."));
     }
     return from;
  }
@@ -206,37 +206,37 @@ class SafeFiles {
           }catch{}
        }
     }
-    throw new Exception("В корзине Штриха для этой папки нет подходящего файла.");
+    throw new Exception(L.T("В корзине Штриха для этой папки нет подходящего файла."));
  }
  public string Execute(Act a){
     string from=Validate(a);
     switch(a.tool){
       case "list_files":
         var names=new DirectoryInfo(from).EnumerateFileSystemInfos().Where(f=>(f.Attributes&(FileAttributes.Hidden|FileAttributes.System|FileAttributes.ReparsePoint))==0).Take(41).Select(f=>((f.Attributes&FileAttributes.Directory)!=0?"▸ ":"")+f.Name).ToArray();
-        return names.Length==0?"Папка пуста.":String.Join("  ·  ",names.Take(40))+(names.Length>40?"  …":"");
-      case "open_folder":Process.Start(new ProcessStartInfo{FileName=from,UseShellExecute=true,Verb="open"});return "Открыл папку.";
-      case "create_folder":Directory.CreateDirectory(from);return "Создал папку «"+a.name+"».";
+        return names.Length==0?L.T("Папка пуста."):String.Join("  ·  ",names.Take(40))+(names.Length>40?"  …":"");
+      case "open_folder":Process.Start(new ProcessStartInfo{FileName=from,UseShellExecute=true,Verb="open"});return L.T("Открыл папку.");
+      case "create_folder":Directory.CreateDirectory(from);return L.T("Создал папку «")+a.name+"».";
       case "create_file":
         using(var fs=new FileStream(from,FileMode.CreateNew,FileAccess.Write,FileShare.None))
         using(var sw=new StreamWriter(fs,new UTF8Encoding(false)))sw.Write(a.text);
-        return "Создал «"+a.name+"».";
+        return L.T("Создал «")+a.name+"».";
       case "rename_file":File.Move(from,Inside(a.to));return a.name+" → "+a.to;
       case "delete_file":{
         Directory.CreateDirectory(Trash);
-        if(Link(Trash)||Link(U.Home))throw new Exception("Папка корзины недоступна.");
+        if(Link(Trash)||Link(U.Home))throw new Exception(L.T("Папка корзины недоступна."));
         var entry=new Entry{id=Guid.NewGuid().ToString("N"),root=CheckRoot(Root),name=a.name};
         var dest=Path.Combine(Trash,entry.id);
         U.Atomic(dest+".json",U.Json(entry));
         File.Move(from,dest+".data");
-        return "«"+a.name+"» в корзине Штриха. Для возврата скажи «верни файл».";
+        return "«"+a.name+L.T("» в корзине Штриха. Для возврата скажи «верни файл».");
       }
       case "restore_file":{
         var e=Find(from);var dest=Path.Combine(Trash,e.id);
         File.Move(dest+".data",Inside(e.name));try{File.Delete(dest+".json");}catch{}
-        return "Восстановил «"+e.name+"».";
+        return L.T("Восстановил «")+e.name+"».";
       }
     }
-    throw new Exception("Операция недоступна.");
+    throw new Exception(L.T("Операция недоступна."));
  }
 }
 }

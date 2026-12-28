@@ -7,7 +7,7 @@ try {
  if (-not (Test-Path -LiteralPath $compiler)) { throw "Windows .NET Framework 4.8 required." }
  $out = [System.IO.Path]::GetFullPath($OutDir)
  [System.IO.Directory]::CreateDirectory($out) | Out-Null
- $refs = @("System.Xaml.dll","System.dll","System.Core.dll","System.Security.dll","System.Drawing.dll","System.Windows.Forms.dll","System.Web.Extensions.dll","System.Net.Http.dll","$fx\WPF\PresentationFramework.dll","$fx\WPF\PresentationCore.dll","$fx\WPF\WindowsBase.dll","$fx\WPF\UIAutomationClient.dll","$fx\WPF\UIAutomationTypes.dll")
+ $refs = @("System.Xaml.dll","System.Xml.dll","System.dll","System.Core.dll","System.Security.dll","System.Drawing.dll","System.Windows.Forms.dll","System.Web.Extensions.dll","System.Net.Http.dll","$fx\WPF\PresentationFramework.dll","$fx\WPF\PresentationCore.dll","$fx\WPF\WindowsBase.dll","$fx\WPF\UIAutomationClient.dll","$fx\WPF\UIAutomationTypes.dll")
  $options = @('/nologo','/codepage:65001','/utf8output','/optimize+','/platform:x64','/resource:motion.bin,motion','/resource:Panel.xaml,panel','/win32manifest:app.manifest',"/main:$Entry")
  foreach ($ref in $refs) { $options += "/r:$ref" }
  if (Test-Path -LiteralPath 'Shtrih.ico') { $options += '/win32icon:Shtrih.ico' }

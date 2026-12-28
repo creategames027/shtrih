@@ -22,7 +22,7 @@ sealed class Sprite:Form {
  public bool LastOk;
  public int Frames;
  public Sprite(Motion m){
-    M=m;Text="Штрих · персонаж";
+    M=m;Text=L.T("Штрих · персонаж");
     FormBorderStyle=FormBorderStyle.None;ShowInTaskbar=false;
     StartPosition=FormStartPosition.Manual;TopMost=true;AutoScaleMode=AutoScaleMode.None;
     Bounds=new Rectangle(-5000,-5000,8,8);Cursor=Cursors.Hand;
@@ -103,7 +103,7 @@ sealed class Sprite:Form {
     Free();dc=Win.CreateCompatibleDC(IntPtr.Zero);
     var info=new Win.Info{size=40,w=w,h=-h,bits=32,planes=1};
     IntPtr pixels;bmp=Win.CreateDIBSection(dc,ref info,0,out pixels,IntPtr.Zero,0);
-    if(pixels==IntPtr.Zero||bmp==IntPtr.Zero)throw new Exception("Ошибка графического буфера.");
+    if(pixels==IntPtr.Zero||bmp==IntPtr.Zero)throw new Exception(L.T("Ошибка графического буфера."));
     old=Win.SelectObject(dc,bmp);
     frame=new Bitmap(w,h,w*4,PixelFormat.Format32bppPArgb,pixels);canvas=Graphics.FromImage(frame);
  }

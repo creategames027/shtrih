@@ -58,12 +58,58 @@ class Test {
       var s=pair.Split('|');try{var r=string.Join(" ",brain.Plan(s[1]).Select(q=>q.tool));Check(r==s[0],s[1]+" -> "+r);}catch(Exception e){Check(false,e.Message);}
     }
  }
+ static void LocalizationTests(){
+    var cfg=new Settings{Language="en",AllowDelete=false,AllowInput=false};cfg.Save();
+    var saved=Settings.Load();Check(saved.Language=="en"&&!saved.AllowDelete&&!saved.AllowInput,"language persisted; permissions unchanged");
+    L.Set("en");Check(L.T("Команды")=="Commands"&&new Act("jump").Label=="Jump","English labels");
+    Check(Settings.Label("builtin")=="Shtrih  ·  built-in","English provider label");
+    var brain=new Brain();
+    foreach(string pair in new[]{
+       "run flip climb wave sit|Run left, flip, climb window, wave, sit",
+       "follow|Follow mouse 12 seconds","dance|Dance","jump wave|Jump, wave",
+       "walk|Walk left","run|Run right","crouch|Crouch","sit|Sit","lie|Lie down","crawl|Crawl left","stand|Stand",
+       "jump|Jump","flip|Flip","drop|Jump down","wave|Wave","sleep|Nap","list_files|List files","open_folder|Open folder",
+       "push_window|Move window left","create_file|Create file «Note.txt» with text «Hello, world!»"}){
+       var parts=pair.Split('|');
+       try{Check(String.Join(" ",brain.Plan(parts[1]).Select(q=>q.tool))==parts[0],"EN "+parts[1]);}
+       catch(Exception err){Check(false,err.Message);}
+    }
+    Throw(()=>brain.Plan("do not delete file.txt"),"English negation blocked");
+    L.Set("ru");Check(L.T("Команды")=="Команды"&&new Act("jump").Label=="Прыжок","Russian labels restored");
+    cfg.Language="ru";cfg.Save();Check(Settings.Load().Language=="ru","Russian language persisted");
+ }
  static void Shot(string name){
     var w=a.P.W;w.UpdateLayout();
     int z=2;
     var pic=new RenderTargetBitmap((int)w.ActualWidth*z,(int)w.ActualHeight*z,96*z,96*z,System.Windows.Media.PixelFormats.Pbgra32);
     pic.Render(w);
     var enc=new PngBitmapEncoder();enc.Frames.Add(BitmapFrame.Create(pic));using(var fs=File.Create("test/"+name+".png"))enc.Save(fs);
+ }
+ static async Task LocaleUi(){
+   a=new Director(true);
+   a.C.Roam=false;a.C.Autopilot=false;
+   a.P.Show(2);a.P.ChangeLanguage("ru");await Task.Delay(150);
+   var lang=(ComboBox)a.P.W.FindName("Language");
+   var provider=(ComboBox)a.P.W.FindName("Provider");
+   var root=a.C.Root;var currentProvider=a.C.Provider;
+   var allowFiles=a.C.AllowFiles;var allowInput=a.C.AllowInput;var allowDelete=a.C.AllowDelete;
+   lang.SelectedIndex=1;await Task.Delay(100);
+   Check(a.C.Language=="en"&&L.English&&a.P.W.Title=="Shtrih","English selected");
+   Check((string)((RadioButton)a.P.W.FindName("Tab0")).Content=="Commands","English commands tab");
+   Check((string)((RadioButton)a.P.W.FindName("Tab1")).Content=="Model","English model tab");
+   Check((string)((RadioButton)a.P.W.FindName("Tab2")).Content=="Motion","English motion tab");
+   Check((string)((RadioButton)a.P.W.FindName("Tab3")).Content=="Access","English access tab");
+   Check((string)((Button)a.P.W.FindName("Q1")).Content=="Follow me","English quick button");
+   Check((string)((TextBlock)a.P.W.FindName("Placeholder")).Text=="Type a command…","English placeholder");
+   Check(provider.SelectedIndex==Array.IndexOf(Settings.Ids,currentProvider),"Provider selection preserved");
+   Check(Settings.Load().Language=="en","English persisted to settings");
+   Check(a.C.Root==root&&a.C.Provider==currentProvider&&a.C.AllowFiles==allowFiles&&a.C.AllowInput==allowInput&&a.C.AllowDelete==allowDelete,"Scope and permissions unchanged");
+   for(int i=0;i<4;i++){a.P.Page(i);await Task.Delay(80);Shot("locale-en-"+i);}
+   a.P.Page(2);lang.SelectedIndex=0;await Task.Delay(100);
+   Check(a.C.Language=="ru"&&!L.English&&a.P.W.Title=="Штрих","Russian selected");
+   Check((string)((RadioButton)a.P.W.FindName("Tab0")).Content=="Команды","Russian restored");
+   Check(Settings.Load().Language=="ru","Russian persisted to settings");
+   for(int i=0;i<4;i++){a.P.Page(i);await Task.Delay(80);Shot("locale-ru-"+i);}
  }
  static async Task Ui(){
    a=new Director(true);
@@ -76,6 +122,14 @@ class Test {
    a.C.AllowInput=true;a.S.UpdateMark();Check(a.S.MarkKey,"opt in hotkey");a.C.AllowInput=false;a.S.UpdateMark();
    using(var icon=Dashboard.Avatar(0,512))icon.Save("test/icon.png",System.Drawing.Imaging.ImageFormat.Png);
    for(int i=0;i<4;i++){a.P.Page(i);await Task.Delay(120);Shot("page"+i);}
+   var lang=(ComboBox)a.P.W.FindName("Language");
+   a.P.Page(2);a.P.ChangeLanguage("ru");lang.SelectedIndex=1;await Task.Delay(100);
+   Check(a.C.Language=="en"&&((RadioButton)a.P.W.FindName("Tab0")).Content as string=="Commands","English controls updated live");
+   Check(((RadioButton)a.P.W.FindName("Tab3")).Content as string=="Access","English access tab");
+   Check(((Button)a.P.W.FindName("Q1")).Content as string=="Follow me","English action button");
+   for(int i=0;i<4;i++){a.P.Page(i);await Task.Delay(100);Shot("en-page"+i);}
+   a.P.Page(2);lang.SelectedIndex=0;
+   Check(a.C.Language=="ru"&&((RadioButton)a.P.W.FindName("Tab0")).Content as string=="Команды","Russian restored live");
    a.P.Page(1);
    foreach(int idx in new[]{1,2,4,5,6}){((ComboBox)a.P.W.FindName("Provider")).SelectedIndex=idx;await Task.Delay(100);Shot("provider"+idx);}
    var providers=(ComboBox)a.P.W.FindName("Provider");
@@ -132,11 +186,11 @@ class Test {
    Directory.CreateDirectory(U.Home);
    try{
     Win.SetProcessDpiAwarenessContext(new IntPtr(-4));
-    Files();if(args.Contains("--quick"))return errors;
+    Files();LocalizationTests();if(args.Contains("--quick"))return errors;
     var app=new System.Windows.Application{ShutdownMode=System.Windows.ShutdownMode.OnExplicitShutdown};
     app.DispatcherUnhandledException+=(o,e)=>{Console.WriteLine(e.Exception);errors++;e.Handled=true;app.Shutdown();};
     Dispatcher.CurrentDispatcher.BeginInvoke(new Action(async delegate{
-       try{await Ui();}catch(Exception e){errors++;Console.WriteLine(e);}
+       try{if(args.Contains("--locale"))await LocaleUi();else await Ui();}catch(Exception e){errors++;Console.WriteLine(e);}
        finally{if(a!=null)a.Quit();else app.Shutdown();}
     }));
     app.Run();

@@ -8,7 +8,7 @@
 
 *Демонстрационная визуализация работы движений на тестовом фоне; не запись пользовательского рабочего стола.*
 
-Первый экспериментальный релиз. EXE бесплатный, пока без цифровой подписи. Перед использованием проверьте контрольную сумму из описания релиза.
+Экспериментальный проект. EXE бесплатный, пока без цифровой подписи. Перед использованием проверьте контрольную сумму из описания релиза.
 
 **DiLab — AI desktop companion for Windows.**
 
@@ -28,6 +28,8 @@
 - MCP через stdio; запуск серверного режима: `Shtrih.exe --mcp`.
 
 ## Запуск
+
+- Язык интерфейса (русский/English) переключается в разделе «Движение → Язык / Language» без перезапуска. Выбор сохраняется.
 
 Windows 10/11 x64, .NET Framework 4.8. Скачай Shtrih.exe из Releases. Программа не требует установки Python или отдельного .NET SDK.
 
@@ -61,5 +63,7 @@ PowerShell в корне репозитория:
 ## English
 
 Shtrih is a Windows desktop companion by DiLab. A native transparent overlay animates an original stick figure around real desktop windows. Two small embedded neural networks handle short commands and movement selection; general language interaction uses a user-selected model provider. The optional autonomous mode makes a fresh model request for every movement, tracks requests and completed actions, and stops on errors. File, window and mouse operations are separately configurable. The project includes source code, reproducible training, a Windows executable and a silent animated demo on a synthetic test desktop.
+
+Switch the interface between Russian and English in Motion → Язык / Language. The choice is applied immediately and saved.
 
 Build on Windows with .NET Framework 4.8 and PowerShell using the commands above. Please open an issue to report reproducible bugs.

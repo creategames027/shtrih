@@ -1,0 +1,38 @@
+name: Windows localization validation
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - localization-v1.1.0
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: windows-2022
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build Windows desktop application
+        shell: powershell
+        run: |
+          .\src\build.ps1 -OutDir "$PWD\build"
+          .\src\build.ps1 -OutDir "$PWD\build" -Entry Shtrih.Test -TestFile "$PWD\test\Test.cs"
+          Get-FileHash "$PWD\build\Shtrih.exe" -Algorithm SHA256
+      - name: Quick tests
+        shell: powershell
+        run: |
+          & "$PWD\build\Test.exe" --quick
+          if ($LASTEXITCODE -ne 0) { throw "Quick tests failed ($LASTEXITCODE)" }
+      - name: Verify live RU/EN switch
+        shell: powershell
+        run: |
+          & "$PWD\build\Test.exe" --locale
+          if ($LASTEXITCODE -ne 0) { throw "Locale UI tests failed ($LASTEXITCODE)" }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: shtrih-windows-localization
+          path: |
+            build/Shtrih.exe
+            test/locale-*.png
+          retention-days: 7

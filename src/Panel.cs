@@ -71,7 +71,7 @@ class Dashboard {
     var colors=Get<StackPanel>("Colors");colors.Children.Clear();
     for(int j=0;j<Art.Hues.Length;j++){
        int i=j;var col=Art.Hues[j];
-       var btn=new Button{Width=42,Height=34,Margin=new Thickness(0,0,8,0),Background=new SolidColorBrush(Color.FromRgb(col.R,col.G,col.B)),Content=C.Color==j?"✓":"",FontSize=15,Padding=new Thickness(0),ToolTip=new[]{"Мята","Коралл","Сирень","Лимон","Небо"}[i]};
+       var btn=new Button{Width=42,Height=34,Margin=new Thickness(0,0,8,0),Background=new SolidColorBrush(Color.FromRgb(col.R,col.G,col.B)),Content=C.Color==j?"✓":"",FontSize=15,Padding=new Thickness(0),ToolTip=new[]{L.T("Мята"),L.T("Коралл"),L.T("Сирень"),L.T("Лимон"),L.T("Небо")}[i]};
        btn.Click+=(o,e)=>{C.Color=i;Paint();SaveSettings();};colors.Children.Add(btn);
     }
  }
@@ -81,6 +81,7 @@ class Dashboard {
  DispatcherTimer saved;
  public Dashboard(Director a){
    A=a;using(var stream=U.Resource("panel"))W=(Window)XamlReader.Load(stream);
+   CaptureTexts(W);ApplyTexts();
    saved=new DispatcherTimer{Interval=TimeSpan.FromMilliseconds(360)};
    saved.Tick+=(o,e)=>{saved.Stop();try{C.Save();}catch(Exception err){Txt("Alert").Text=U.Error(err);}};
    W.Closing+=(o,e)=>{if(!A.Ending){e.Cancel=true;W.Hide();}};
@@ -93,17 +94,17 @@ class Dashboard {
    Btn("Hide").Click+=(o,e)=>W.Hide();
    Btn("Send").Click+=(o,e)=>Submit();
    Btn("Pause").Click+=(o,e)=>A.Pause();
-   Btn("Demo").Click+=(o,e)=>Go("Беги влево, сделай сальто, залезь на окно, помаши и сядь");
-   Btn("Q1").Click+=(o,e)=>{Go("Следуй за мышкой 12 секунд");W.Hide();};
-   Btn("Q2").Click+=(o,e)=>Go("Залезь на окно");
-   Btn("Q3").Click+=(o,e)=>Go("Станцуй");
+   Btn("Demo").Click+=(o,e)=>Go(L.T("Беги влево, сделай сальто, залезь на окно, помаши и сядь"));
+   Btn("Q1").Click+=(o,e)=>{Go(L.T("Следуй за мышкой 12 секунд"));W.Hide();};
+   Btn("Q2").Click+=(o,e)=>Go(L.T("Залезь на окно"));
+   Btn("Q3").Click+=(o,e)=>Go(L.T("Станцуй"));
    Btn("Q4").Click+=(o,e)=>{
       var menu=new ContextMenu{PlacementTarget=Btn("Q4"),Placement=PlacementMode.Top};
-      foreach(string cmd in new[]{"Беги, сделай сальто, залезь на окно","Иди влево","Беги вправо","Присядь","Сядь","Ляг","Ползи влево","Встань","Прыгни","Сделай сальто","Спрыгни с окна","Помаши","Вздремни","Покажи файлы","Открой папку","Подвинь окно влево"}){
+      foreach(string cmd in new[]{L.T("Беги, сделай сальто, залезь на окно"),L.T("Иди влево"),L.T("Беги вправо"),L.T("Присядь"),L.T("Сядь"),L.T("Ляг"),L.T("Ползи влево"),L.T("Встань"),L.T("Прыгни"),L.T("Сделай сальто"),L.T("Спрыгни с окна"),L.T("Помаши"),L.T("Вздремни"),L.T("Покажи файлы"),L.T("Открой папку"),L.T("Подвинь окно влево")}){
          string command=cmd;var it=new MenuItem{Header=cmd,Padding=new Thickness(10,4,10,4)};it.Click+=(x,y)=>Go(command);menu.Items.Add(it);
       }menu.IsOpen=true;
    };
-   Btn("Example").Click+=(o,e)=>{Field("Prompt").Text="Создай файл «Заметка.txt» с текстом «Привет, мир!»";Field("Prompt").Focus();Field("Prompt").CaretIndex=Field("Prompt").Text.Length;};
+   Btn("Example").Click+=(o,e)=>{Field("Prompt").Text=L.T("Создай файл «Заметка.txt» с текстом «Привет, мир!»");Field("Prompt").Focus();Field("Prompt").CaretIndex=Field("Prompt").Text.Length;};
    Btn("Clear").Click+=(o,e)=>{
      var p=Get<StackPanel>("History");while(p.Children.Count>4)p.Children.RemoveAt(4);
      Get<Border>("Hello").Visibility=Txt("Guide").Visibility=Btn("Demo").Visibility=Btn("Example").Visibility=Visibility.Visible;A.History="";
@@ -114,19 +115,19 @@ class Dashboard {
    Btn("Exit").Click+=(o,e)=>A.Quit();
    Btn("Reset").Click+=(o,e)=>A.Home();
    Btn("Pick").Click+=(o,e)=>{
-      using(var dlg=new Forms.FolderBrowserDialog{Description="Рабочая папка Штриха",SelectedPath=C.Root,ShowNewFolderButton=false}){
+      using(var dlg=new Forms.FolderBrowserDialog{Description=L.T("Рабочая папка Штриха"),SelectedPath=C.Root,ShowNewFolderButton=false}){
          if(dlg.ShowDialog(new FormsOwner(W))==Forms.DialogResult.OK)SetRoot(dlg.SelectedPath);
       }
    };
    Btn("Desktop").Click+=(o,e)=>SetRoot(U.Desktop);
    Btn("Undo").Click+=(o,e)=>{Page(0);A.Direct(new Act("restore_file"));};
-   Box("Provider").ItemsSource=Settings.Names;Box("Auth").ItemsSource=new[]{"Bearer","x-api-key","api-key"};
-   Box("Provider").SelectionChanged+=(o,e)=>{if(Box("Provider").SelectedIndex>=0)ShowProvider(Settings.Ids[Box("Provider").SelectedIndex]);};
+   Box("Provider").ItemsSource=Settings.Names.Select(L.T).ToArray();Box("Auth").ItemsSource=new[]{"Bearer","x-api-key","api-key"};
+   Box("Provider").SelectionChanged+=(o,e)=>{if(!loading&&Box("Provider").SelectedIndex>=0)ShowProvider(Settings.Ids[Box("Provider").SelectedIndex]);};
    Field("Url").TextChanged+=(o,e)=>{
       if(!loading)ClearCatalog();
       if(!loading&&activeId!=""&&Get<PasswordBox>("Key").Password.Length>0){
         Get<PasswordBox>("Key").Clear();
-        Txt("Result").Text="При смене адреса ключ нужно ввести заново.";
+        Txt("Result").Text=L.T("При смене адреса ключ нужно ввести заново.");
       }
    };
    Field("Url").LostKeyboardFocus+=(o,e)=>{if(!loading&&needsCatalog)RefreshCatalog();};
@@ -148,9 +149,9 @@ class Dashboard {
    Btn("Mcp").Click+=(o,e)=>{
       try{
        string ext=Path.Combine(U.Base,"Shtrih.mcpb");
-       if(!File.Exists(ext))throw new Exception("Файл Shtrih.mcpb должен лежать рядом с программой.");
+       if(!File.Exists(ext))throw new Exception(L.T("Файл Shtrih.mcpb должен лежать рядом с программой."));
        Process.Start(new ProcessStartInfo{FileName=System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows),"explorer.exe"),Arguments="/select,\""+ext+"\"",UseShellExecute=false});
-       Txt("Result").Text="В Claude Desktop открой настройки расширений → Advanced settings → Install Extension и укажи выделенный файл Shtrih.mcpb.";
+       Txt("Result").Text=L.T("В Claude Desktop открой настройки расширений → Advanced settings → Install Extension и укажи выделенный файл Shtrih.mcpb.");
        Txt("Result").BringIntoView();
       }catch(Exception err){Txt("Result").Text=U.Error(err);}
    };
@@ -164,6 +165,44 @@ class Dashboard {
    Slide("RateSlide","RateLabel",C.Tempo,"% ",i=>C.Tempo=i);
    Slide("DelaySlide","DelayLabel",C.IdleSeconds," с ",i=>C.IdleSeconds=i);
    Paint();Update();Box("Provider").SelectedIndex=Array.IndexOf(Settings.Ids,C.Provider);
+   Box("Language").ItemsSource=new[]{"Русский","English"};
+   Box("Language").SelectedIndex=L.English?1:0;
+   Box("Language").SelectionChanged+=(o,e)=>{if(!loading&&Box("Language").SelectedIndex>=0)ChangeLanguage(Box("Language").SelectedIndex==1?"en":"ru");};
+ }
+ readonly List<Action> staticTexts=new List<Action>();
+ void CaptureTexts(DependencyObject node){
+    var tb=node as TextBlock;
+    if(tb!=null&&!String.IsNullOrEmpty(tb.Text)){string key=tb.Text;staticTexts.Add(()=>tb.Text=L.T(key));}
+    var cc=node as ContentControl;
+    if(cc!=null&&cc.Content is string){string key=(string)cc.Content;staticTexts.Add(()=>cc.Content=L.T(key));}
+    var fe=node as FrameworkElement;
+    if(fe!=null&&fe.ToolTip is string){string key=(string)fe.ToolTip;staticTexts.Add(()=>fe.ToolTip=L.T(key));}
+    // Logical children include static nested TextBlocks, but not generated control templates.
+    foreach(var child in LogicalTreeHelper.GetChildren(node).OfType<DependencyObject>().ToArray())CaptureTexts(child);
+ }
+ void ApplyTexts(){W.Title=L.T("Штрих");foreach(var action in staticTexts)action();}
+ public void ChangeLanguage(string language){
+   if(language==L.Language)return;
+   string prior=L.Language;
+   string status=Txt("Status").Text, result=Txt("Result").Text, explain=Txt("Explain").Text, alert=Txt("Alert").Text;
+   int selected=Box("Provider").SelectedIndex;
+   C.Language=language=="en"?"en":"ru";L.Set(C.Language);
+   ApplyTexts();
+   loading=true;
+   Box("Provider").ItemsSource=Settings.Names.Select(L.T).ToArray();
+   Box("Provider").SelectedIndex=selected;
+   Box("Language").SelectedIndex=L.English?1:0;
+   loading=false;
+   Txt("Status").Text=L.Re(status,prior);Txt("Status").ToolTip=Txt("Status").Text;
+   Txt("Explain").Text=L.Re(explain,prior);Txt("Result").Text=L.Re(result,prior);Txt("Alert").Text=L.Re(alert,prior);
+   catalogStatus=L.Re(catalogStatus,prior);FilterCatalog(Field("Model").Text.Trim());
+   Txt("DelayLabel").Text=C.IdleSeconds+L.T(" с ");
+   Btn("Test").Content=L.T(checkToken!=null?"Отменить":"Проверить");
+   Btn("Send").ToolTip=L.T(A.Running?"Остановить · Ctrl + Alt + Backspace":"Выполнить · Enter");
+   Paint();Update();
+   if(A.Tray!=null)A.Tray.Text=L.T("Штрих · команды и настройки");
+   if(A.S!=null)A.S.Text=L.T("Штрих · персонаж");
+   try{C.Save();}catch(Exception e){Txt("Alert").Text=U.Error(e);}
  }
  class FormsOwner:Forms.IWin32Window {
   public IntPtr Handle{get;private set;}
@@ -175,8 +214,8 @@ class Dashboard {
  }
  void Slide(string element,string label,int initial,string units,Action<int> change){
    var control=Get<Slider>(element);
-   control.ValueChanged+=(o,e)=>{int i=(int)Math.Round(e.NewValue);Txt(label).Text=i+units;change(i);A.Scale();SaveSettings();};
-   control.Value=initial;Txt(label).Text=initial+units;
+   control.ValueChanged+=(o,e)=>{int i=(int)Math.Round(e.NewValue);Txt(label).Text=i+L.T(units);change(i);A.Scale();SaveSettings();};
+   control.Value=initial;Txt(label).Text=initial+L.T(units);
  }
  void SaveSettings(){saved.Stop();saved.Start();}
  void SetRoot(string path){
@@ -190,13 +229,13 @@ class Dashboard {
    Check("Roam").IsChecked=C.Roam;Check("Pilot").IsChecked=C.Autopilot;Check("Pilot").IsEnabled=C.Provider!="builtin";UpdatePilotStatus();
    Check("Talk").IsChecked=C.Talk;Check("Pass").IsChecked=C.Pass;
    Txt("FolderPath").Text=C.Root;
-   Btn("Pause").ToolTip=C.Roam?"Остановить и выключить прогулки":"Включить прогулки";
+   Btn("Pause").ToolTip=C.Roam?L.T("Остановить и выключить прогулки"):L.T("Включить прогулки");
    Get<System.Windows.Shapes.Path>("PauseIcon").Data=Geometry.Parse(C.Roam?"M1 0 V12 M8 0 V12":"M0 0 L9 6 L0 12 Z");
    Get<System.Windows.Shapes.Path>("PauseIcon").StrokeThickness=C.Roam?3:2;
-   Txt("PickHint").Text=C.AllowInput&&!A.S.MarkKey?"Сочетание Ctrl + Alt + P занято. Щелчки недоступны.":"Ctrl + Alt + P запоминает точку на 45 секунд. Щелчок разрешён только там."+(C.ConfirmActions?" Требуется подтверждение.":"");
+   Txt("PickHint").Text=C.AllowInput&&!A.S.MarkKey?L.T("Сочетание Ctrl + Alt + P занято. Щелчки недоступны."):L.T("Ctrl + Alt + P запоминает точку на 45 секунд. Щелчок разрешён только там.")+(C.ConfirmActions?L.T(" Требуется подтверждение."):"");
    loading=false;
  }
- public void UpdatePilotStatus(){Txt("PilotStatus").Text="Запросов: "+A.PilotRequests+"   ·   выполнено: "+A.PilotCompleted+(C.Autopilot?"   ·   активно":"");}
+ public void UpdatePilotStatus(){Txt("PilotStatus").Text=L.T("Запросов: ")+A.PilotRequests+L.T("   ·   выполнено: ")+A.PilotCompleted+(C.Autopilot?L.T("   ·   активно"):"");}
  void Submit(){
     string s=Field("Prompt").Text.Trim();
     if(A.Running&&!A.Auto && s==""){A.Cancel(true);return;}
@@ -207,7 +246,7 @@ class Dashboard {
  public void Progress(string s,bool busy){
    Txt("Status").Text=s;Txt("Status").ToolTip=s;
    Btn("Send").Background=B(busy?"#AA3A4B":"#171D33");
-   Btn("Send").ToolTip=busy?"Остановить · Ctrl + Alt + Backspace":"Выполнить · Enter";
+   Btn("Send").ToolTip=busy?L.T("Остановить · Ctrl + Alt + Backspace"):L.T("Выполнить · Enter");
    var path=Get<System.Windows.Shapes.Path>("SendIcon");
    path.Data=Geometry.Parse(busy?"M0 0 H10 V10 H0 Z":"M0 7 L7 0 14 7 M7 0 V16");
    path.Fill=busy?Brushes.White:Brushes.Transparent;
@@ -229,7 +268,7 @@ class Dashboard {
  void ClearCatalog(){
    if(catalogRequest!=null){catalogRequest.Cancel();catalogRequest=null;}
    needsCatalog=true;modelNames=new string[0];
-   catalogStatus="Список обновится после ввода адреса или ключа.";
+   catalogStatus=L.T("Список обновится после ввода адреса или ключа.");
    FilterCatalog("");
  }
  void FilterCatalog(string filter){
@@ -238,7 +277,7 @@ class Dashboard {
    list.ItemsSource=matches;
    list.Visibility=Vis(matches.Length>0);
    Txt("ModelStatus").Text=modelNames.Length==0?catalogStatus:
-       matches.Length==0?catalogStatus+" · Совпадений нет. Можно ввести свой ID.":catalogStatus+" · "+matches.Length;
+       matches.Length==0?catalogStatus+L.T(" · Совпадений нет. Можно ввести свой ID."):catalogStatus+" · "+matches.Length;
  }
  async void RefreshCatalog(){
    if(loading||activeId==""||activeId=="builtin"||!W.IsVisible||Get<Grid>("Page1").Visibility!=Visibility.Visible)return;
@@ -246,45 +285,45 @@ class Dashboard {
    var request=catalogRequest=new CancellationTokenSource();
    needsCatalog=false;
    string modelAtStart=Field("Model").Text;
-   catalogStatus="Получаю список моделей…";FilterCatalog("");
+   catalogStatus=L.T("Получаю список моделей…");FilterCatalog("");
    try{
       var p=Draft();
       string[] names;
       string status;
       if(p.Id=="codex"){
-         names=Models.CodexCatalog();status="Каталог установленного Codex";
+         names=Models.CodexCatalog();status=L.T("Каталог установленного Codex");
       }else if(p.Id=="claude"){
-         names=new[]{"sonnet","opus","haiku"};status="Псевдонимы Claude Code";
+         names=new[]{"sonnet","opus","haiku"};status=L.T("Псевдонимы Claude Code");
       }else{
          bool serverList=false;
          using(var timeout=CancellationTokenSource.CreateLinkedTokenSource(request.Token)){
             timeout.CancelAfter(TimeSpan.FromSeconds(8));
             try{
-               if(p.Url.Length==0)throw new Exception("Укажи адрес сервера.");
+               if(p.Url.Length==0)throw new Exception(L.T("Укажи адрес сервера."));
                if((p.Id=="openai"||p.Id=="anthropic"||p.Id=="gemini")&&p.Key().Length==0)
-                  throw new Exception("Введи ключ для списка из аккаунта.");
+                  throw new Exception(L.T("Введи ключ для списка из аккаунта."));
                names=await Models.List(p,timeout.Token);
-               status="Доступно на сервере";
-               if(names.Length==0)throw new Exception("Сервер вернул пустой список.");
+               status=L.T("Доступно на сервере");
+               if(names.Length==0)throw new Exception(L.T("Сервер вернул пустой список."));
                serverList=true;
             }catch(Exception e){
                request.Token.ThrowIfCancellationRequested();
                names=new string[0];
-               status=e is OperationCanceledException?"Сервер не ответил вовремя.":U.Error(e);
+               status=e is OperationCanceledException?L.T("Сервер не ответил вовремя."):U.Error(e);
             }
          }
          if(!serverList&&p.Id=="lm"){
             try{names=await Models.InstalledLmModels(request.Token);}catch(Exception){request.Token.ThrowIfCancellationRequested();}
-            if(names.Length>0)status="Установлены в LM Studio. Для запуска нужен сервер";
+            if(names.Length>0)status=L.T("Установлены в LM Studio. Для запуска нужен сервер");
          }
          var preset=Settings.DefaultProfile(p.Id);
          if(names.Length==0&&p.Url==preset.Url&&preset.Model.Length>0){
-            names=new[]{preset.Model};status="Модель по умолчанию. "+status;
+            names=new[]{preset.Model};status=L.T("Модель по умолчанию. ")+status;
          }
       }
       if(request!=catalogRequest)return;
       modelNames=names;
-      catalogStatus=names.Length==0?status+" Можно ввести ID вручную.":status;
+      catalogStatus=names.Length==0?status+L.T(" Можно ввести ID вручную."):status;
       FilterCatalog(Field("Model").Text==modelAtStart?"":Field("Model").Text.Trim());
    }catch(OperationCanceledException){}
    catch(Exception e){
@@ -300,7 +339,7 @@ class Dashboard {
       var v=Draft();if(!Local(v.Id))Models.Endpoint(v,"models");
       A.Cancel(false);C.Provider=v.Id;C.Profiles[v.Id]=v;C.Autopilot=false;
       A.History="";SaveSettings();C.Save();applied=true;
-      Update();Page(0);Tell("Выбрана модель · "+(v.Model.Length==0?Settings.Label(v.Id):v.Model));A.M.Say("Я на связи!");
+      Update();Page(0);Tell(L.T("Выбрана модель · ")+(v.Model.Length==0?Settings.Label(v.Id):v.Model));A.M.Say(L.T("Я на связи!"));
    }catch(Exception err){Txt("Result").Text=U.Error(err);Txt("Result").BringIntoView();}
  }
  Profile Draft(){
@@ -315,15 +354,15 @@ class Dashboard {
    Btn("Server").Visibility=Vis(id=="lm");Btn("Mcp").Visibility=Vis(id=="anthropic"||id=="claude"||simple);
    Field("Url").Text=p.Url;Field("Model").Text=p.Model;Get<PasswordBox>("Key").Password=p.Key();
    Check("Simple").IsChecked=p.Simple;Box("Auth").SelectedItem=p.Auth;
-   string desc=simple?"Две небольшие нейросети работают на этом компьютере. Одна распознаёт команды, другая выбирает движения по обстановке. Для свободного диалога выбери языковую модель.":
-    id=="codex"?"Команды обрабатывает установленный Codex CLI. Войди в него через ChatGPT. Оставь поле модели пустым для выбора по умолчанию.":
-    id=="claude"?"Для личного использования нужен официальный claude.exe и вход в Claude Code. Поле модели можно оставить пустым. Для команд прямо из Claude Desktop установи расширение ниже.":
-    id=="lm"?"Запусти локальный сервер. Штрих подгрузит модели автоматически. Пустое поле выберет первую модель на сервере.":
-    id=="ollama"?"Запусти Ollama. Штрих подгрузит модели автоматически. Если поле пустое, используется первая из списка.":
-    id=="anthropic"?"Claude через Messages API. Для команды из чата Claude Desktop можно установить расширение, отдельный ключ ему не нужен.":
-    "Совместимый с OpenAI адрес до /chat/completions. Укажи идентификатор модели и способ передачи ключа.";
+   string desc=simple?L.T("Две небольшие нейросети работают на этом компьютере. Одна распознаёт команды, другая выбирает движения по обстановке. Для свободного диалога выбери языковую модель."):
+    id=="codex"?L.T("Команды обрабатывает установленный Codex CLI. Войди в него через ChatGPT. Оставь поле модели пустым для выбора по умолчанию."):
+    id=="claude"?L.T("Для личного использования нужен официальный claude.exe и вход в Claude Code. Поле модели можно оставить пустым. Для команд прямо из Claude Desktop установи расширение ниже."):
+    id=="lm"?L.T("Запусти локальный сервер. Штрих подгрузит модели автоматически. Пустое поле выберет первую модель на сервере."):
+    id=="ollama"?L.T("Запусти Ollama. Штрих подгрузит модели автоматически. Если поле пустое, используется первая из списка."):
+    id=="anthropic"?L.T("Claude через Messages API. Для команды из чата Claude Desktop можно установить расширение, отдельный ключ ему не нужен."):
+    L.T("Совместимый с OpenAI адрес до /chat/completions. Укажи идентификатор модели и способ передачи ключа.");
    Txt("Explain").Text=desc;
-   Txt("Result").Text=cli?(Models.FindCli(id,id=="codex"?C.Codex:C.Claude)==""?"CLI не найден.":"CLI найден на компьютере."):"";
+   Txt("Result").Text=cli?(Models.FindCli(id,id=="codex"?C.Codex:C.Claude)==""?L.T("CLI не найден."):L.T("CLI найден на компьютере.")):"";
    loading=false;
    ClearCatalog();
    if(W.IsVisible&&Get<Grid>("Page1").IsVisible){RefreshCatalog();if(!simple)Field("Model").Focus();}
@@ -333,19 +372,19 @@ class Dashboard {
     var cancel=checkToken=new CancellationTokenSource();
     try{
        var p=Draft();string id=p.Id;
-       Btn("Test").Content="Отменить";Btn("Server").IsEnabled=Btn("LoadModels").IsEnabled=Btn("Save").IsEnabled=Box("Provider").IsEnabled=false;
-       Txt("Result").Text="Ожидаю ответ…";Txt("Result").BringIntoView();
+       Btn("Test").Content=L.T("Отменить");Btn("Server").IsEnabled=Btn("LoadModels").IsEnabled=Btn("Save").IsEnabled=Box("Provider").IsEnabled=false;
+       Txt("Result").Text=L.T("Ожидаю ответ…");Txt("Result").BringIntoView();
        if(mode=="server"){
-           await Models.LaunchLocal(cancel.Token);Txt("Result").Text="Сервер LM Studio запущен.";RefreshCatalog();return;
+           await Models.LaunchLocal(cancel.Token);Txt("Result").Text=L.T("Сервер LM Studio запущен.");RefreshCatalog();return;
        }
-       string prompt="Прыгни и помаши";
+       string prompt=L.T("Прыгни и помаши");
        var acts=id=="builtin"?A.Brain.Plan(prompt):await Models.Ask(p,C,prompt,new {width=1200,height=800,windows=new int[0]},"",false,cancel.Token);
-       if(acts.Count<1||acts.Any(q=>!q.Motion))throw new Exception("Модель ответила, но не распознала тестовую команду.");
-       Txt("Result").Text="Ответ получен · "+String.Join(" → ",acts.Select(q=>q.Label));
-    }catch(OperationCanceledException){Txt("Result").Text="Проверка отменена или истекло время ожидания.";}
+       if(acts.Count<1||acts.Any(q=>!q.Motion))throw new Exception(L.T("Модель ответила, но не распознала тестовую команду."));
+       Txt("Result").Text=L.T("Ответ получен · ")+String.Join(" → ",acts.Select(q=>q.Label));
+    }catch(OperationCanceledException){Txt("Result").Text=L.T("Проверка отменена или истекло время ожидания.");}
     catch(Exception e){Txt("Result").Text=U.Error(e);}
     finally{
-       Txt("Result").BringIntoView();checkToken=null;cancel.Dispose();Btn("Test").Content="Проверить";Btn("Server").IsEnabled=Btn("LoadModels").IsEnabled=Btn("Save").IsEnabled=Box("Provider").IsEnabled=true;
+       Txt("Result").BringIntoView();checkToken=null;cancel.Dispose();Btn("Test").Content=L.T("Проверить");Btn("Server").IsEnabled=Btn("LoadModels").IsEnabled=Btn("Save").IsEnabled=Box("Provider").IsEnabled=true;
     }
  }
  public void Page(int j){
@@ -378,8 +417,8 @@ class Dashboard {
    var body=new TextBox{Text=details,TextWrapping=TextWrapping.Wrap,IsReadOnly=true,FontSize=14,Padding=new Thickness(8),BorderThickness=new Thickness(0),Background=B("#F2F5FA"),Foreground=B("#27334B"),MaxHeight=275,VerticalScrollBarVisibility=ScrollBarVisibility.Auto,Margin=new Thickness(0,14,0,16)};
    content.Children.Add(body);
    var row=new UniformGrid{Columns=2,Rows=1};
-   var no=new Button{Content="Отмена",Height=38,IsCancel=true,IsDefault=true,Margin=new Thickness(0,0,4,0),Style=(Style)W.FindResource(typeof(Button))};
-   var yes=new Button{Content=red?"В корзину":"Разрешить",Background=B(red?"#AF304B":"#182139"),Foreground=Brushes.White,Margin=new Thickness(4,0,0,0),Style=(Style)W.FindResource(typeof(Button))};
+   var no=new Button{Content=L.T("Отмена"),Height=38,IsCancel=true,IsDefault=true,Margin=new Thickness(0,0,4,0),Style=(Style)W.FindResource(typeof(Button))};
+   var yes=new Button{Content=red?L.T("В корзину"):L.T("Разрешить"),Background=B(red?"#AF304B":"#182139"),Foreground=Brushes.White,Margin=new Thickness(4,0,0,0),Style=(Style)W.FindResource(typeof(Button))};
    yes.Click+=(o,e)=>win.DialogResult=true;no.Click+=(o,e)=>win.DialogResult=false;
    row.Children.Add(no);row.Children.Add(yes);content.Children.Add(row);win.Content=content;win.Loaded+=(o,e)=>no.Focus();
    A.Dialog=win;

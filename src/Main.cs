@@ -11,7 +11,7 @@ using System.Reflection;
 [assembly:AssemblyTitle("Штрих")]
 [assembly:AssemblyDescription("Живой стикман на рабочем столе")]
 [assembly:AssemblyProduct("Штрих")]
-[assembly:AssemblyVersion("1.0.0.0")]
+[assembly:AssemblyVersion("1.1.0.0")]
 namespace Shtrih {
 static class Start {
  [STAThread] public static int Main(string[] args){
@@ -43,7 +43,7 @@ static class Start {
         return app.Run();
       }catch(Exception e){
          U.Log("startup",e);
-         MessageBox.Show(U.Error(e),"Штрих · не удалось запуститься",MessageBoxButton.OK,MessageBoxImage.Warning);
+         MessageBox.Show(U.Error(e),L.T("Штрих · не удалось запуститься"),MessageBoxButton.OK,MessageBoxImage.Warning);
          return 1;
       }finally{only.ReleaseMutex();}
     }

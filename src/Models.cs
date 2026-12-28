@@ -37,7 +37,7 @@ static class Models {
  public static Uri Endpoint(Profile p,string suffix){
    string url=(p.Url??"").Trim().TrimEnd('/');
    Uri u;
-   if(!Uri.TryCreate(url,UriKind.Absolute,out u)||u.UserInfo.Length!=0||u.Fragment.Length!=0||u.Query.Length!=0||!(u.Scheme=="https"||u.Scheme=="http"&&u.IsLoopback))throw new Exception("Укажи базовый адрес HTTPS или локальный HTTP, включая /v1. Ключ вводится отдельно.");
+   if(!Uri.TryCreate(url,UriKind.Absolute,out u)||u.UserInfo.Length!=0||u.Fragment.Length!=0||u.Query.Length!=0||!(u.Scheme=="https"||u.Scheme=="http"&&u.IsLoopback))throw new Exception(L.T("Укажи базовый адрес HTTPS или локальный HTTP, включая /v1. Ключ вводится отдельно."));
    foreach(var end in new[]{"/chat/completions","/messages"})if(url.EndsWith(end,StringComparison.OrdinalIgnoreCase))url=url.Substring(0,url.Length-end.Length);
    return new Uri(url+"/"+suffix);
  }
@@ -52,7 +52,7 @@ static class Models {
        if(data!=null)msg.Content=new StringContent(U.Json(data),Encoding.UTF8,"application/json");
        HttpResponseMessage response;
        try{response=await Client.SendAsync(msg,cancel).ConfigureAwait(false);}
-       catch(HttpRequestException){throw new Exception("Нет соединения с "+uri.Host+". Проверь адрес и запуск сервера.");}
+       catch(HttpRequestException){throw new Exception(L.T("Нет соединения с ")+uri.Host+L.T(". Проверь адрес и запуск сервера."));}
        using(response){
          string body=await response.Content.ReadAsStringAsync().ConfigureAwait(false);
          if(!response.IsSuccessStatusCode){
@@ -61,7 +61,7 @@ static class Models {
            if(key.Length>0)reason=reason.Replace(key,"•••");
            throw new Exception("HTTP "+(int)response.StatusCode+" · "+uri.Host+"  "+U.Limit(reason,185));
          }
-         try{return U.Parse(body);}catch{throw new Exception("Сервер вернул не JSON. Проверь базовый адрес и протокол.");}
+         try{return U.Parse(body);}catch{throw new Exception(L.T("Сервер вернул не JSON. Проверь базовый адрес и протокол."));}
        }
     }
  }
@@ -116,7 +116,7 @@ static class Models {
    return "";
  }
  public static async Task<string> Pipe(string exe,string args,string prompt,string dir,CancellationToken ct,int timeout){
-   if(!File.Exists(exe))throw new Exception("Не найден исполняемый файл CLI.");
+   if(!File.Exists(exe))throw new Exception(L.T("Не найден исполняемый файл CLI."));
    var info=new ProcessStartInfo(exe,args){WorkingDirectory=dir,UseShellExecute=false,CreateNoWindow=true,RedirectStandardInput=true,RedirectStandardOutput=true,RedirectStandardError=true,StandardOutputEncoding=Encoding.UTF8,StandardErrorEncoding=Encoding.UTF8};
    foreach(var k in info.EnvironmentVariables.Keys.Cast<string>().Where(k=>k.StartsWith("CODEX_") && k!="CODEX_HOME").ToArray())info.EnvironmentVariables.Remove(k);
    using(var child=new Process{StartInfo=info}){
@@ -129,13 +129,13 @@ static class Models {
          try{await child.StandardInput.BaseStream.WriteAsync(data,0,data.Length,cts.Token).ConfigureAwait(false);child.StandardInput.Close();}catch(IOException){}
          await Task.Run(()=>child.WaitForExit()).ConfigureAwait(false);
          if(ct.IsCancellationRequested)throw new OperationCanceledException();
-         if(cts.IsCancellationRequested)throw new Exception("Время ожидания CLI истекло. Попробуй другую модель.");
+         if(cts.IsCancellationRequested)throw new Exception(L.T("Время ожидания CLI истекло. Попробуй другую модель."));
          var stdout=await o.ConfigureAwait(false);string err=await e.ConfigureAwait(false);
          if(child.ExitCode!=0){
             string msg=err.Split('\r','\n').LastOrDefault(q=>q.IndexOf("error",StringComparison.OrdinalIgnoreCase)>=0)??"";
-            if(msg.Contains("401")||msg.Contains("login")||msg.Contains("authentication"))throw new Exception("Выполни вход в официальном приложении или CLI.");
-            if(msg.Contains("429")||msg.Contains("usage limit"))throw new Exception("Лимит провайдера исчерпан.");
-            throw new Exception(Path.GetFileName(exe)+" завершился с кодом "+child.ExitCode+". Проверь версию, вход и выбранную модель.");
+            if(msg.Contains("401")||msg.Contains("login")||msg.Contains("authentication"))throw new Exception(L.T("Выполни вход в официальном приложении или CLI."));
+            if(msg.Contains("429")||msg.Contains("usage limit"))throw new Exception(L.T("Лимит провайдера исчерпан."));
+            throw new Exception(Path.GetFileName(exe)+L.T(" завершился с кодом ")+child.ExitCode+L.T(". Проверь версию, вход и выбранную модель."));
          }
          return stdout.Trim();
        }
@@ -144,16 +144,16 @@ static class Models {
  }
  public static async Task<string> LaunchLocal(CancellationToken ct){
     string lms=FindCli("lm","");
-    if(lms=="")throw new Exception("LM Studio CLI не найден. Запусти Local Server вручную.");
+    if(lms=="")throw new Exception(L.T("LM Studio CLI не найден. Запусти Local Server вручную."));
     Directory.CreateDirectory(U.Home);
     string result=await Pipe(lms,"server start --bind 127.0.0.1 --port 1234","",U.Home,ct,45000).ConfigureAwait(false);
     return U.Limit(result,150);
  }
  static async Task<string> Cli(Profile p,Settings cfg,string body,bool play,CancellationToken ct){
    bool gpt=p.Id=="codex";string exe=FindCli(p.Id,gpt?cfg.Codex:cfg.Claude);
-   if(exe=="")throw new Exception(gpt?"Установи Codex и войди через ChatGPT.":"Нужен официальный Claude Code (claude.exe). Для Claude Desktop есть расширение MCP.");
+   if(exe=="")throw new Exception(gpt?L.T("Установи Codex и войди через ChatGPT."):L.T("Нужен официальный Claude Code (claude.exe). Для Claude Desktop есть расширение MCP."));
    string model=(p.Model??"").Trim();
-   if(model.Length>120||model.Length>0&&!Regex.IsMatch(model,@"^[A-Za-z0-9][A-Za-z0-9._:/\-]*$"))throw new Exception("Проверь идентификатор модели.");
+   if(model.Length>120||model.Length>0&&!Regex.IsMatch(model,@"^[A-Za-z0-9][A-Za-z0-9._:/\-]*$"))throw new Exception(L.T("Проверь идентификатор модели."));
    string root=Path.Combine(U.Home,"Inference",Guid.NewGuid().ToString("N"));
    Directory.CreateDirectory(root);
    string schema=Path.Combine(root,"schema.json"),outFile=Path.Combine(root,"result.json");
@@ -176,13 +176,13 @@ static class Models {
     if(raw==null)raw="";
     raw=Regex.Replace(raw,@"(?is)<think>.*?</think>","").Trim();
     int start=raw.IndexOf('{'),end=raw.LastIndexOf('}');
-    if(start<0||end<=start)throw new Exception("Модель не вызвала perform. Попробуй режим JSON или другую модель.");
+    if(start<0||end<=start)throw new Exception(L.T("Модель не вызвала perform. Попробуй режим JSON или другую модель."));
     Obj obj;
-    try{obj=U.Parse(raw.Substring(start,end-start+1));}catch{throw new Exception("Модель вернула неполный план. Сократи запрос или смени режим JSON.");}
+    try{obj=U.Parse(raw.Substring(start,end-start+1));}catch{throw new Exception(L.T("Модель вернула неполный план. Сократи запрос или смени режим JSON."));}
     var acts=obj.Items("actions").Select(Act.Read).ToList();
     if(acts.Count==0&&obj.Get("tool")!=null)acts.Add(Act.Read(obj));
-    if(acts.Count<1||acts.Count>16)throw new Exception("Модель должна выбрать от 1 до 16 действий.");
-    if(play&&(acts.Count!=1||acts.Any(a=>!a.Motion)))throw new Exception("В автономном режиме требуется ровно одно движение.");
+    if(acts.Count<1||acts.Count>16)throw new Exception(L.T("Модель должна выбрать от 1 до 16 действий."));
+    if(play&&(acts.Count!=1||acts.Any(a=>!a.Motion)))throw new Exception(L.T("В автономном режиме требуется ровно одно движение."));
     return acts;
  }
  public static async Task<List<Act>> Ask(Profile p,Settings cfg,string request,object state,string past,bool play,CancellationToken ct){
@@ -197,7 +197,7 @@ static class Models {
        p.Model=String.Equals(p.Url,preset.Url,StringComparison.OrdinalIgnoreCase)?preset.Model:"";
        if(String.IsNullOrWhiteSpace(p.Model)){
           p.Model=(await List(p,ct).ConfigureAwait(false)).FirstOrDefault();
-          if(String.IsNullOrWhiteSpace(p.Model))throw new Exception("Сервер не сообщил доступные модели. Введи название в настройках.");
+          if(String.IsNullOrWhiteSpace(p.Model))throw new Exception(L.T("Сервер не сообщил доступные модели. Введи название в настройках."));
        }
     }
     bool anth=p.Id=="anthropic";
@@ -233,7 +233,7 @@ static class Models {
        }
        if(plans.Count==0)plans.AddRange(Decode(message.Str("content"),play));
     }
-    if(play&&plans.Count!=1)throw new Exception("Автономный режим не принимает несколько вызовов."); if(plans.Count==0||plans.Count>16)throw new Exception("Ожидался вызов perform с 1–16 действиями.");
+    if(play&&plans.Count!=1)throw new Exception(L.T("Автономный режим не принимает несколько вызовов.")); if(plans.Count==0||plans.Count>16)throw new Exception(L.T("Ожидался вызов perform с 1–16 действиями."));
     return plans;
  }
 }

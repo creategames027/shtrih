@@ -23,8 +23,8 @@ static class Bridge {
      using(var w=new StreamWriter(c,utf,4096,true){AutoFlush=true})
      using(var r=new StreamReader(c,utf,false,4096,true)){
        w.WriteLine(args);var answer=r.ReadLineAsync();
-       if(!answer.Wait(180000))throw new Exception("Превышено время ожидания.");
-       if(String.IsNullOrEmpty(answer.Result))throw new Exception("Приложение не ответило. Повтори команду.");
+       if(!answer.Wait(180000))throw new Exception(L.T("Превышено время ожидания."));
+       if(String.IsNullOrEmpty(answer.Result))throw new Exception(L.T("Приложение не ответило. Повтори команду."));
        return answer.Result;
      }
    }
@@ -62,7 +62,7 @@ static class Bridge {
                       panel=a.P.W.IsVisible,hotkey=a.S.Registered,stopKey=a.S.StopKey,markKey=a.S.MarkKey,busy=a.Running}));
                     return;
                  }
-                 if(a.Dialog!=null||a.Running&&!a.Auto)throw new Exception("Штрих занят. Дождитесь окончания команды.");
+                 if(a.Dialog!=null||a.Running&&!a.Auto)throw new Exception(L.T("Штрих занят. Дождитесь окончания команды."));
                  var acts=Models.Decode(json,false);
                  string result=await a.External(acts);
                  t.TrySetResult(U.Json(new {ok=true,result=result}));
@@ -82,13 +82,13 @@ static class Bridge {
      while((line=reader.ReadLine())!=null){
       object id=null;
       try{
-        if(line.Length>180000)throw new Exception("Слишком длинная команда.");
+        if(line.Length>180000)throw new Exception(L.T("Слишком длинная команда."));
         var msg=U.Parse(line);id=msg.Get("id");if(id==null)continue;
         string method=msg.Str("method");object value;
         if(method=="initialize"){
            string ver=msg.D("params").Str("protocolVersion");
            if(!new[]{"2024-11-05","2025-03-26","2025-06-18","2025-11-25"}.Contains(ver))ver="2025-06-18";
-           value=new {protocolVersion=ver,capabilities=new{tools=new{listChanged=false}},serverInfo=new{name="shtrih",version="1.0.0"}};
+           value=new {protocolVersion=ver,capabilities=new{tools=new{listChanged=false}},serverInfo=new{name="shtrih",version="1.1.0"}};
         }else if(method=="ping")value=new Obj();
         else if(method=="tools/list")value=new {tools=new[]{new{name="perform",description="Управляй стикманом Штрих на рабочем столе пользователя. "+Models.SystemText,inputSchema=Models.Schema(false,false)}}};
         else if(method=="tools/call" && msg.D("params").Str("name")=="perform"){
