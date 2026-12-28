@@ -1,0 +1,21 @@
+name: Disposable file boundary experiment
+on:
+  push:
+    branches: [validation-negation-v1.1.0]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: windows-2022
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile isolated test against released application source
+        shell: powershell
+        run: |
+          .\src\build.ps1 -OutDir "$PWD\build" -Entry Shtrih.NegationBoundary -TestFile "$PWD\test\NegationBoundary.cs"
+      - name: Test negated and affirmative commands using disposable files
+        shell: powershell
+        run: |
+          & "$PWD\build\Test.exe"
+          if ($LASTEXITCODE -ne 0) { throw "Boundary experiment failed ($LASTEXITCODE)" }
