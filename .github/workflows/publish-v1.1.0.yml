@@ -1,0 +1,38 @@
+name: Publish verified Shtrih 1.1.0
+on:
+  push:
+    branches: [release-v1.1.0]
+permissions:
+  contents: write
+  actions: read
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Publish the exact Windows-tested executable
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          repo=creategames027/shtrih
+          tag=v1.1.0
+          cd "$RUNNER_TEMP"
+          if gh release view "$tag" --repo "$repo" >/dev/null 2>&1; then
+            echo 'Release already exists; refusing to replace it.'; exit 1
+          fi
+          gh run download 52250644904 --repo "$repo" --name shtrih-windows-localization --dir verified
+          printf '%s  %s\n' 2542a281d455992678edb082d101c0269a11520a73514ad8987fd2cdf4a605ca verified/build/Shtrih.exe | sha256sum -c -
+          cat > notes.md <<'NOTES'
+          ## Русский / English
+          - Переключатель языка интерфейса в «Движение → Язык / Language» без перезапуска; выбор сохраняется.
+          - English localization for the four settings tabs, context menu, tooltips, quick commands and common built-in messages.
+          - Original neural weights and existing file/window permission settings are unchanged.
+          - Tested on a Windows 2022 GitHub-hosted runner: successful compilation, quick checks, live language switch in both directions, settings persistence and unchanged permissions. [Validation run](https://github.com/creategames027/shtrih/actions/runs/52250644904).
+          - Unsigned experimental Windows x64 executable; requires .NET Framework 4.8.
+          
+          SHA-256: `2542a281d455992678edb082d101c0269a11520a73514ad8987fd2cdf4a605ca`
+          NOTES
+          gh release create "$tag" verified/build/Shtrih.exe --repo "$repo" --target 8b22a3d5d14a9f960ec392d1b6c1c3d2d7dd43a6 --title 'Shtrih v1.1.0 — Russian & English' --notes-file notes.md --latest
+          gh release view "$tag" --repo "$repo" --json tagName,url,assets,isDraft,isPrerelease
