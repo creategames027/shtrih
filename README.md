@@ -2,7 +2,9 @@
 
 **ИИ, который живёт не в чате, а прямо на рабочем столе.**
 
-[**Скачать для Windows x64 / Download**](https://github.com/creategames027/shtrih/releases/latest) · [English](#english) · [Сообщить об ошибке / Feedback](https://github.com/creategames027/shtrih/issues)
+[**Попробовать в браузере / Try the interactive demo**](https://huggingface.co/spaces/DiChat-models/Shtrih-demo) · [**Скачать для Windows x64 / Download**](https://github.com/creategames027/shtrih/releases/latest) · [English](#english) · [Сообщить об ошибке / Feedback](https://github.com/creategames027/shtrih/issues)
+
+В демоверсии можно отдать команду «помаши мне» или `dance` и увидеть реакцию персонажа. Она использует оригинальные веса мини-сетей в браузере, не управляет твоими реальными окнами или файлами.
 
 ![Штрих карабкается на окно — анимированная демонстрация на тестовом фоне](media/shtrih-demo.gif)
 
@@ -61,6 +63,8 @@ PowerShell в корне репозитория:
 В быстрых проверках используются только временные тестовые файлы. Полная проверка также создаёт тестовые окна и снимки интерфейса.
 
 ## English
+
+[Try the browser demo](https://huggingface.co/spaces/DiChat-models/Shtrih-demo) without installing anything, or [download the current Windows release](https://github.com/creategames027/shtrih/releases/latest). The interactive demo runs the original small neural networks against a simulated desktop and cannot control your computer.
 
 Shtrih is a Windows desktop companion by DiLab. A native transparent overlay animates an original stick figure around real desktop windows. Two small embedded neural networks handle short commands and movement selection; general language interaction uses a user-selected model provider. The optional autonomous mode makes a fresh model request for every movement, tracks requests and completed actions, and stops on errors. File, window and mouse operations are separately configurable. The project includes source code, reproducible training, a Windows executable and a silent animated demo on a synthetic test desktop.
 
